@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Matcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #f5f2ec;
+      --surface:   #fffdf8;
+      --ink:       #1a1714;
+      --muted:     #7a7469;
+      --accent:    #e8533c;
+      --accent2:   #3c8fe8;
+      --success:   #2db87a;
+      --warn:      #f0a500;
+      --border:    #e2ddd5;
+      --radius:    14px;
+      --shadow:    0 4px 24px rgba(26,23,20,.08);
+      --tr:        0.22s cubic-bezier(.4,0,.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Screen system ── */
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ══════════════════════════════════
+       AUTH SCREEN
+    ══════════════════════════════════ */
+    #auth-screen {
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #auth-screen::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,83,60,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    #auth-screen::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(60,143,232,.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeDown .5s ease both;
+    }
+
+    .auth-logo h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 7vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -1.5px;
+      line-height: 1;
+    }
+
+    .auth-logo h1 span { color: var(--accent); }
+
+    .auth-logo p {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: .92rem;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      animation: fadeUp .45s .1s ease both;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Auth tabs */
+    .auth-tabs {
+      display: flex;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 28px;
+      gap: 4px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .auth-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 6px rgba(26,23,20,.1);
+    }
+
+    /* Form */
+    .field { margin-bottom: 16px; }
+
+    .field label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+      transition: var(--tr);
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,83,60,.12);
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--tr);
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+    .btn-primary:active { transform: none; opacity: 1; }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .auth-msg {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 500;
+      display: none;
+      animation: fadeUp .25s ease both;
+    }
+
+    .auth-msg.error { background: rgba(232,83,60,.1); color: var(--accent); border: 1px solid rgba(232,83,60,.2); display: block; }
+    .auth-msg.success { background: rgba(45,184,122,.1); color: var(--success); border: 1px solid rgba(45,184,122,.2); display: block; }
+
+    /* ══════════════════════════════════
+       ROLE SELECT SCREEN
+    ══════════════════════════════════ */
+    #role-screen {
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      background: var(--bg);
+    }
+
+    .role-header {
+      text-align: center;
+      margin-bottom: 36px;
+      animation: fadeDown .4s ease both;
+    }
+
+    .role-header .greeting {
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .role-header h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+
+    .role-header h2 span { color: var(--accent); }
+
+    .role-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      cursor: pointer;
+      transition: var(--tr);
+      animation: fadeUp .4s ease both;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      text-align: left;
+    }
+
+    .role-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 32px rgba(232,83,60,.12);
+      transform: translateY(-2px);
+    }
+
+    .role-card:nth-child(2) { animation-delay: .08s; }
+
+    .role-card .role-icon {
+      font-size: 2.5rem;
+      flex-shrink: 0;
+      width: 60px; height: 60px;
+      background: var(--bg);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .role-card .role-info h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .role-card .role-info p {
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .role-card .role-arrow {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      transition: var(--tr);
+    }
+
+    .role-card:hover .role-arrow { color: var(--accent); transform: translateX(3px); }
+
+    .role-logout {
+      margin-top: 24px;
+      font-size: .82rem;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      animation: fadeUp .4s .2s ease both;
+    }
+
+    .role-logout:hover { color: var(--accent); }
+
+    /* ══════════════════════════════════
+       MAIN APP SCREEN
+    ══════════════════════════════════ */
+    #app-screen {
+      flex-direction: column;
+    }
+
+    /* App header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .app-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      color: var(--muted);
+      transition: var(--tr);
+      flex-shrink: 0;
+    }
+
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .app-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px 5px 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .user-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .user-avatar {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* App content */
+    .app-content {
+      flex: 1;
+      padding: 24px 16px 60px;
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Volunteer Form ── */
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -.4px;
+      margin-bottom: 4px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: .88rem;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-label {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-label .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 420px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    .field-inline label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field-inline input,
+    .field-inline textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .93rem;
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+      transition: var(--tr);
+      margin-bottom: 14px;
+    }
+
+    .field-inline textarea { resize: vertical; min-height: 74px; line-height: 1.5; }
+
+    .field-inline input:focus,
+    .field-inline textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,83,60,.1);
+      background: var(--surface);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 9px;
+      border: none;
+      background: var(--ink);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .submit-btn:hover { background: var(--accent); transform: translateY(-1px); }
+
+    /* success banner */
+    .success-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: rgba(45,184,122,.1);
+      border: 1px solid rgba(45,184,122,.3);
+      color: var(--success);
+      font-size: .88rem;
+      font-weight: 600;
+      animation: fadeUp .3s ease both;
+    }
+
+    .success-banner.show { display: flex; align-items: center; gap: 8px; }
+
+    /* ── Volunteer List ── */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .count-badge {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .9rem;
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+      transition: var(--tr);
+      margin-bottom: 14px;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(60,143,232,.1);
+    }
+
+    .vol-item {
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 8px;
+      animation: fadeUp .25s ease both;
+    }
+
+    .vol-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .vol-name { font-weight: 600; font-size: .92rem; }
+
+    .skill-pill {
+      font-size: .74rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(60,143,232,.1);
+      color: var(--accent2);
+      white-space: nowrap;
+    }
+
+    .vol-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+    }
+
+    .vol-meta span {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: .88rem;
+      padding: 28px 0;
+    }
+
+    /* pagination */
+    .pagination {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: .78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .page-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .page-btn.active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
+    /* ── Task Search ── */
+    .match-result-header {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--success);
+      margin-bottom: 4px;
+    }
+
+    .match-result-sub {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .match-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 8px;
+      transition: var(--tr);
+      animation: fadeUp .25s ease both;
+    }
+
+    .match-card:hover { border-color: var(--accent2); background: var(--surface); }
+    .match-card.selected { border-color: var(--success) !important; background: rgba(45,184,122,.06) !important; }
+    .match-card.dimmed { opacity: .4; }
+
+    .match-info { flex: 1; min-width: 0; }
+
+    .match-name {
+      font-weight: 700;
+      font-size: .9rem;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .match-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: .76rem;
+      color: var(--muted);
+    }
+
+    .assign-btn {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: 1.5px solid var(--accent2);
+      background: transparent;
+      color: var(--accent2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .assign-btn:hover { background: var(--accent2); color: #fff; }
+    .match-card.selected .assign-btn { background: var(--success); border-color: var(--success); color: #fff; }
+
+    .no-match {
+      text-align: center;
+      padding: 28px 16px;
+      border-radius: 10px;
+      border: 1.5px dashed var(--border);
+      background: var(--bg);
+    }
+
+    .no-match-icon { font-size: 2rem; margin-bottom: 8px; }
+    .no-match-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+    .no-match-sub { font-size: .83rem; color: var(--muted); }
+
+    .assigned-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 18px 16px;
+      border-radius: 12px;
+      background: rgba(45,184,122,.08);
+      border: 1.5px solid rgba(45,184,122,.4);
+      animation: fadeUp .3s ease both;
+    }
+
+    .assigned-banner.show { display: block; }
+
+    .assigned-label {
+      font-size: .74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--success);
+      margin-bottom: 6px;
+    }
+
+    .assigned-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .assigned-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* ── Loading overlay ── */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity .3s;
+    }
+
+    #loading.hidden { opacity: 0; pointer-events: none; }
+
+    .loader-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin: 0 4px;
+      display: inline-block;
+      animation: bounce .6s ease infinite alternate;
+    }
+
+    .loader-dot:nth-child(2) { animation-delay: .15s; background: var(--accent2); }
+    .loader-dot:nth-child(3) { animation-delay: .3s; background: var(--success); }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-12px); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div>
+    <span class="loader-dot"></span>
+    <span class="loader-dot"></span>
+    <span class="loader-dot"></span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 1: AUTH (Sign Up / Login)
+══════════════════════════════════ -->
+<div id="auth-screen" class="screen">
+  <div class="auth-logo">
+    <h1>Volunteer <span>Matcher</span></h1>
+    <p>Connect skilled people with meaningful work.</p>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('signup')">Create Account</button>
+      <button class="auth-tab" onclick="switchAuthTab('login')">Sign In</button>
+    </div>
+
+    <!-- Sign Up form -->
+    <div id="signup-form">
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="su-name" placeholder="e.g. Priya Sharma" />
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="su-email" placeholder="e.g. priya@email.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="su-password" placeholder="Min. 6 characters" />
+      </div>
+      <button class="btn-primary" onclick="signUp()">Create Account →</button>
+      <div class="auth-msg" id="su-msg"></div>
+    </div>
+
+    <!-- Login form -->
+    <div id="login-form" style="display:none;">
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="li-email" placeholder="your@email.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="li-password" placeholder="Your password" />
+      </div>
+      <button class="btn-primary" onclick="login()">Sign In →</button>
+      <div class="auth-msg" id="li-msg"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     SCREEN 2: ROLE SELECT
+══════════════════════════════════ -->
+<div id="role-screen" class="screen">
+  <div class="role-header">
+    <p class="greeting" id="role-greeting">Welcome back!</p>
+    <h2>What would you like<br>to <span>do today?</span></h2>
+  </div>
+
+  <div class="role-cards">
+    <div class="role-card" onclick="goToVolunteer()">
+      <div class="role-icon">🙋</div>
+      <div class="role-info">
+        <h3>Register as Volunteer</h3>
+        <p>Add your details and skills to the volunteer pool</p>
+      </div>
+      <span class="role-arrow">→</span>
+    </div>
+
+    <div class="role-card" onclick="goToTasks()">
+      <div class="role-icon">📋</div>
+      <div class="role-info">
+        <h3>Find Volunteers for a Task</h3>
+        <p>Search for skilled volunteers who match your needs</p>
+      </div>
+      <span class="role-arrow">→</span>
+    </div>
+  </div>
+
+  <p class="role-logout" onclick="logout()">Sign out</p>
+</div>
+
+
+<!-- ══════════════════════════════════
+     SCREEN 3: MAIN APP
+══════════════════════════════════ -->
+<div id="app-screen" class="screen">
+  <div class="app-header">
+    <div class="app-header-left">
+      <button class="back-btn" onclick="goToRoles()">←</button>
+      <span class="app-title" id="app-title">Volunteers</span>
+    </div>
+    <div class="user-chip" onclick="logout()">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <span id="user-name-chip">User</span>
+    </div>
+  </div>
+
+  <div class="app-content">
+
+    <!-- VOLUNTEER PANEL -->
+    <div id="volunteer-panel">
+      <p class="section-title">Register as Volunteer</p>
+      <p class="section-sub">Fill in your details — they'll be stored and matched with tasks.</p>
+
+      <div class="card">
+        <div class="card-label"><span class="dot"></span> Your Details</div>
+
+        <div class="field-inline">
+          <label>Full Name *</label>
+          <input type="text" id="vf-name" placeholder="e.g. Ravi Kumar" />
+        </div>
+
+        <div class="field-inline">
+          <label>Skill / Expertise *</label>
+          <input type="text" id="vf-skill" placeholder="e.g. Web Design, Teaching, Photography" />
+        </div>
+
+        <div class="form-row">
+          <div class="field-inline">
+            <label>Mobile *</label>
+            <input type="tel" id="vf-mobile" placeholder="+91 98765 43210" />
+          </div>
+          <div class="field-inline">
+            <label>Email</label>
+            <input type="email" id="vf-email" placeholder="you@email.com" />
+          </div>
+        </div>
+
+        <div class="field-inline">
+          <label>Address</label>
+          <textarea id="vf-address" placeholder="e.g. Koramangala, Bengaluru, Karnataka"></textarea>
+        </div>
+
+        <button class="submit-btn" onclick="addVolunteer()">＋ Save & Register</button>
+        <div class="success-banner" id="vol-success">✅ You've been registered successfully!</div>
+      </div>
+
+      <!-- Volunteer List -->
+      <div class="card">
+        <div class="list-header">
+          <div class="card-label" style="margin:0"><span class="dot" style="background:var(--accent2)"></span> All Volunteers</div>
+          <span class="count-badge" id="vol-count">0</span>
+        </div>
+        <input type="text" class="search-input" id="vol-search" placeholder="🔍  Search by name or skill…" oninput="filterVolunteers()" />
+        <div id="volunteer-list"><p class="empty-state">No volunteers yet.</p></div>
+        <div class="pagination" id="vol-pagination"></div>
+      </div>
+    </div>
+
+    <!-- TASKS PANEL -->
+    <div id="tasks-panel" style="display:none">
+      <p class="section-title">Find Volunteers</p>
+      <p class="section-sub">Enter a task name and the skill required — we'll match you instantly.</p>
+
+      <div class="card">
+        <div class="card-label"><span class="dot"></span> Task Details</div>
+
+        <div class="field-inline">
+          <label>Task Name *</label>
+          <input type="text" id="tf-task" placeholder="e.g. Build Landing Page" />
+        </div>
+
+        <div class="field-inline">
+          <label>Required Skill *</label>
+          <input type="text" id="tf-skill" placeholder="e.g. Web Design" />
+        </div>
+
+        <button class="submit-btn" onclick="findVolunteers()">🔍 Find Matching Volunteers</button>
+      </div>
+
+      <!-- Match Results -->
+      <div class="card" id="match-results-card" style="display:none">
+        <div class="match-result-header" id="match-result-header"></div>
+        <div class="match-result-sub" id="match-result-sub"></div>
+        <div id="matches-list"></div>
+        <div class="assigned-banner" id="assigned-banner"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+/* ══════════════════════════════════════════════
+   STORAGE — uses window.storage (artifact API)
+   with a localStorage fallback for browsers
+══════════════════════════════════════════════ */
+
+const DB = {
+  async get(key) {
+    try {
+      if (window.storage) {
+        const r = await window.storage.get(key);
+        return r ? JSON.parse(r.value) : null;
+      }
+    } catch(e) {}
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch(e) { return null; }
+  },
+  async set(key, val) {
+    try {
+      if (window.storage) {
+        await window.storage.set(key, JSON.stringify(val));
+        return;
+      }
+    } catch(e) {}
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+  }
+};
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let currentUser = null;      // { name, email, password }
+let volunteers  = [];        // shared volunteer pool
+let filteredVols = [];
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+/* ══════════════════════════════════════════════
+   SCREEN NAVIGATION
+══════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+async function init() {
+  volunteers = (await DB.get('vm_volunteers')) || [];
+  filteredVols = [...volunteers];
+
+  const session = await DB.get('vm_session');
+  if (session) {
+    currentUser = session;
+    updateUserChip();
+    showScreen('role-screen');
+    document.getElementById('role-greeting').textContent = `Welcome back, ${currentUser.name.split(' ')[0]}!`;
+  } else {
+    showScreen('auth-screen');
+  }
+
+  document.getElementById('loading').classList.add('hidden');
+}
+
+/* ══════════════════════════════════════════════
+   AUTH TAB TOGGLE
+══════════════════════════════════════════════ */
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((b, i) => {
+    b.classList.toggle('active', (tab === 'signup' && i === 0) || (tab === 'login' && i === 1));
+  });
+  document.getElementById('signup-form').style.display = tab === 'signup' ? '' : 'none';
+  document.getElementById('login-form').style.display  = tab === 'login'  ? '' : 'none';
+  clearMsgs();
+}
+
+function clearMsgs() {
+  ['su-msg','li-msg'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'auth-msg';
+    el.textContent = '';
+  });
+}
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'auth-msg ' + type;
+}
+
+/* ══════════════════════════════════════════════
+   SIGN UP
+══════════════════════════════════════════════ */
+async function signUp() {
+  const name     = document.getElementById('su-name').value.trim();
+  const email    = document.getElementById('su-email').value.trim().toLowerCase();
+  const password = document.getElementById('su-password').value;
+
+  if (!name || !email || !password) return showMsg('su-msg', 'Please fill in all fields.', 'error');
+  if (password.length < 6) return showMsg('su-msg', 'Password must be at least 6 characters.', 'error');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg('su-msg', 'Please enter a valid email.', 'error');
+
+  const users = (await DB.get('vm_users')) || {};
+  if (users[email]) return showMsg('su-msg', 'An account with this email already exists.', 'error');
+
+  users[email] = { name, email, password };
+  await DB.set('vm_users', users);
+
+  currentUser = { name, email };
+  await DB.set('vm_session', currentUser);
+  updateUserChip();
+
+  showMsg('su-msg', '✅ Account created! Redirecting…', 'success');
+  setTimeout(() => {
+    document.getElementById('role-greeting').textContent = `Welcome, ${name.split(' ')[0]}!`;
+    showScreen('role-screen');
+  }, 800);
+}
+
+/* ══════════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════════ */
+async function login() {
+  const email    = document.getElementById('li-email').value.trim().toLowerCase();
+  const password = document.getElementById('li-password').value;
+
+  if (!email || !password) return showMsg('li-msg', 'Please fill in all fields.', 'error');
+
+  const users = (await DB.get('vm_users')) || {};
+  const user  = users[email];
+
+  if (!user || user.password !== password) return showMsg('li-msg', 'Incorrect email or password.', 'error');
+
+  currentUser = { name: user.name, email: user.email };
+  await DB.set('vm_session', currentUser);
+  updateUserChip();
+
+  showMsg('li-msg', '✅ Signed in! Redirecting…', 'success');
+  setTimeout(() => {
+    document.getElementById('role-greeting').textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
+    showScreen('role-screen');
+  }, 700);
+}
+
+/* ══════════════════════════════════════════════
+   LOGOUT
+══════════════════════════════════════════════ */
+async function logout() {
+  currentUser = null;
+  await DB.set('vm_session', null);
+  showScreen('auth-screen');
+  clearMsgs();
+  document.getElementById('su-name').value = '';
+  document.getElementById('su-email').value = '';
+  document.getElementById('su-password').value = '';
+  document.getElementById('li-email').value = '';
+  document.getElementById('li-password').value = '';
+}
+
+/* ══════════════════════════════════════════════
+   USER CHIP
+══════════════════════════════════════════════ */
+function updateUserChip() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-name-chip').textContent = currentUser.name.split(' ')[0];
+}
+
+/* ══════════════════════════════════════════════
+   ROLE → SCREEN ROUTING
+══════════════════════════════════════════════ */
+function goToVolunteer() {
+  document.getElementById('app-title').textContent = 'Register Volunteer';
+  document.getElementById('volunteer-panel').style.display = '';
+  document.getElementById('tasks-panel').style.display = 'none';
+  filteredVols = [...volunteers];
+  currentPage = 1;
+  renderVolunteers();
+  showScreen('app-screen');
+}
+
+function goToTasks() {
+  document.getElementById('app-title').textContent = 'Find Volunteers';
+  document.getElementById('volunteer-panel').style.display = 'none';
+  document.getElementById('tasks-panel').style.display = '';
+  // reset task panel
+  document.getElementById('tf-task').value = '';
+  document.getElementById('tf-skill').value = '';
+  document.getElementById('match-results-card').style.display = 'none';
+  showScreen('app-screen');
+}
+
+function goToRoles() {
+  showScreen('role-screen');
+}
+
+/* ══════════════════════════════════════════════
+   ADD VOLUNTEER
+══════════════════════════════════════════════ */
+async function addVolunteer() {
+  const name    = document.getElementById('vf-name').value.trim();
+  const skill   = document.getElementById('vf-skill').value.trim();
+  const mobile  = document.getElementById('vf-mobile').value.trim();
+  const email   = document.getElementById('vf-email').value.trim();
+  const address = document.getElementById('vf-address').value.trim();
+
+  if (!name || !skill || !mobile) {
+    alert('Please fill in Name, Skill, and Mobile Number.');
+    return;
+  }
+
+  const volunteer = { id: Date.now(), name, skill, mobile, email, address, addedBy: currentUser.email };
+  volunteers.push(volunteer);
+  await DB.set('vm_volunteers', volunteers);
+
+  filteredVols = [...volunteers];
+  currentPage = 1;
+  renderVolunteers();
+
+  // Clear form
+  ['vf-name','vf-skill','vf-mobile','vf-email','vf-address'].forEach(id => document.getElementById(id).value = '');
+
+  const banner = document.getElementById('vol-success');
+  banner.classList.add('show');
+  setTimeout(() => banner.classList.remove('show'), 3000);
+}
+
+/* ══════════════════════════════════════════════
+   VOLUNTEER LIST RENDERING
+══════════════════════════════════════════════ */
+function filterVolunteers() {
+  const q = document.getElementById('vol-search').value.trim().toLowerCase();
+  filteredVols = volunteers.filter(v =>
+    v.name.toLowerCase().includes(q) || v.skill.toLowerCase().includes(q)
+  );
+  currentPage = 1;
+  renderVolunteers();
+}
+
+function renderVolunteers() {
+  const listEl  = document.getElementById('volunteer-list');
+  const countEl = document.getElementById('vol-count');
+  const pageEl  = document.getElementById('vol-pagination');
+  const total   = filteredVols.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+
+  countEl.textContent = `${total} volunteer${total !== 1 ? 's' : ''}`;
+
+  if (total === 0) {
+    listEl.innerHTML = '<p class="empty-state">No volunteers found.</p>';
+    pageEl.innerHTML = '';
+    return;
+  }
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filteredVols.slice(start, start + PAGE_SIZE);
+
+  listEl.innerHTML = slice.map(v => `
+    <div class="vol-item">
+      <div class="vol-top">
+        <span class="vol-name">${esc(v.name)}</span>
+        <span class="skill-pill">${esc(v.skill)}</span>
+      </div>
+      <div class="vol-meta">
+        <span>📱 ${esc(v.mobile)}</span>
+        ${v.email   ? `<span>✉️ ${esc(v.email)}</span>` : ''}
+        ${v.address ? `<span>📍 ${esc(v.address)}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  // Pagination
+  pageEl.innerHTML = '';
+  if (totalPages <= 1) return;
+
+  if (currentPage > 1) {
+    const b = mkPageBtn('← Prev', () => { currentPage--; renderVolunteers(); });
+    pageEl.appendChild(b);
+  }
+
+  const winS = Math.max(1, currentPage - 2);
+  const winE = Math.min(totalPages, winS + 4);
+  for (let p = winS; p <= winE; p++) {
+    const pg = p;
+    const b = mkPageBtn(p, () => { currentPage = pg; renderVolunteers(); });
+    if (p === currentPage) b.classList.add('active');
+    pageEl.appendChild(b);
+  }
+
+  if (currentPage < totalPages) {
+    const b = mkPageBtn('Next →', () => { currentPage++; renderVolunteers(); });
+    pageEl.appendChild(b);
+  }
+}
+
+function mkPageBtn(label, fn) {
+  const b = document.createElement('button');
+  b.className = 'page-btn';
+  b.textContent = label;
+  b.onclick = fn;
+  return b;
+}
+
+/* ══════════════════════════════════════════════
+   FIND VOLUNTEERS FOR TASK
+══════════════════════════════════════════════ */
+function findVolunteers() {
+  const taskName = document.getElementById('tf-task').value.trim();
+  const skill    = document.getElementById('tf-skill').value.trim();
+
+  if (!taskName || !skill) {
+    alert('Please enter both a Task Name and a Required Skill.');
+    return;
+  }
+
+  const card = document.getElementById('match-results-card');
+  card.style.display = '';
+  document.getElementById('assigned-banner').className = 'assigned-banner';
+
+  const matches = volunteers.filter(v => v.skill.toLowerCase() === skill.toLowerCase());
+  window._matches   = matches;
+  window._taskName  = taskName;
+
+  const listEl = document.getElementById('matches-list');
+  const hdrEl  = document.getElementById('match-result-header');
+  const subEl  = document.getElementById('match-result-sub');
+
+  if (matches.length === 0) {
+    hdrEl.textContent = '';
+    subEl.textContent = '';
+    listEl.innerHTML = `
+      <div class="no-match">
+        <div class="no-match-icon">😕</div>
+        <div class="no-match-title">No Volunteers Found</div>
+        <div class="no-match-sub">No volunteer with skill <strong>"${esc(skill)}"</strong> is registered yet.</div>
+      </div>`;
+    return;
+  }
+
+  hdrEl.textContent = `✅ ${matches.length} Volunteer${matches.length > 1 ? 's' : ''} Found`;
+  subEl.innerHTML   = `Task: <strong>${esc(taskName)}</strong> · Skill required: <strong>${esc(skill)}</strong>`;
+
+  listEl.innerHTML = matches.map((v, i) => `
+    <div class="match-card" id="mc-${i}">
+      <div class="match-info">
+        <div class="match-name">${esc(v.name)}</div>
+        <div class="match-meta">
+          <span>📱 ${esc(v.mobile)}</span>
+          ${v.email   ? `<span>✉️ ${esc(v.email)}</span>` : ''}
+          ${v.address ? `<span>📍 ${esc(v.address)}</span>` : ''}
+        </div>
+      </div>
+      <button class="assign-btn" onclick="assignVolunteer(${i})">Assign</button>
+    </div>
+  `).join('');
+
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function assignVolunteer(i) {
+  document.querySelectorAll('.match-card').forEach((el, idx) => {
+    el.classList.toggle('selected', idx === i);
+    el.classList.toggle('dimmed',   idx !== i);
+  });
+
+  const v = window._matches[i];
+  const banner = document.getElementById('assigned-banner');
+  banner.innerHTML = `
+    <div class="assigned-label">🎉 Volunteer Assigned!</div>
+    <div class="assigned-name">${esc(v.name)}</div>
+    <div class="assigned-row" style="margin-bottom:6px">
+      <span>🛠️ ${esc(v.skill)}</span>
+      <span>📋 ${esc(window._taskName)}</span>
+    </div>
+    <div class="assigned-row">
+      <span>📱 ${esc(v.mobile)}</span>
+      ${v.email   ? `<span>✉️ ${esc(v.email)}</span>` : ''}
+      ${v.address ? `<span>📍 ${esc(v.address)}</span>` : ''}
+    </div>`;
+  banner.classList.add('show');
+  banner.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ══════════════════════════════════════════════
+   UTILITY
+══════════════════════════════════════════════ */
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ══════════════════════════════════════════════
+   KEYBOARD SHORTCUTS — Enter to submit forms
+══════════════════════════════════════════════ */
+document.getElementById('su-password').addEventListener('keydown', e => e.key === 'Enter' && signUp());
+document.getElementById('li-password').addEventListener('keydown', e => e.key === 'Enter' && login());
+document.getElementById('tf-skill').addEventListener('keydown', e => e.key === 'Enter' && findVolunteers());
+
+/* ── BOOT ── */
+init();
+</script>
+</body>
+</html>
